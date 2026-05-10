@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+dist/
+*.egg-info/
+
+# Config (contains personal paths/credentials)
+config.yaml
+
+# Logs & temp
+tmp/
+*.log
+
+# macOS
+.DS_Store

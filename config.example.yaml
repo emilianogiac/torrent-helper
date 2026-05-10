@@ -1,0 +1,79 @@
+# TorrentHelper configuration
+# Place as config.yaml next to the script, or pass --config /path/to/config.yaml
+
+# What to do when a rule matches: "move" or "copy"
+# move: rsync -av --remove-source-files + cleanup empty dirs
+# copy: rsync -av (leaves source intact)
+default_action: move
+
+# Key of the destination to use when no rule matches
+default_dest: inbox
+
+# Log file path (relative paths resolved from working directory)
+log_file: ./tmp/torrent_router.log
+
+# Named destinations — local mounts or remote SSH targets
+# Rules reference destinations by key name.
+destinations:
+  # Local Samba mount — path must be mounted before the script runs
+  inbox:
+    path: /mnt/nas1/Inbox
+
+  tv:
+    path: /mnt/nas1/Media/TV
+
+  music:
+    path: /mnt/nas1/Media/Music
+
+  # Remote via SSH/rsync — used when the NAS is not mounted locally
+  movies:
+    path: /Media/Movies
+    host: nas2.local
+    user: media
+    # port: 22           # optional, defaults to 22
+    # ssh_key: ~/.ssh/id_nas2   # optional, defaults to SSH agent
+
+  # Off-site backup NAS on a non-standard port with a dedicated key
+  offsite_bulk:
+    path: /Bulk
+    host: offsite.example.com
+    user: backup
+    port: 2222
+    ssh_key: /home/user/.ssh/id_offsite
+
+rules:
+  # Rules are evaluated top-to-bottom. First match wins.
+  # All conditions in a rule's "match" block must be true (AND logic).
+
+  - name: TV Shows
+    match:
+      category: tv                    # exact match, case-insensitive
+    dest: tv
+
+  - name: Movies
+    match:
+      category: movies
+      extensions: [mkv, mp4, avi]     # any file in folder has this extension
+    dest: movies
+
+  - name: Music
+    match:
+      extensions: [mp3, flac, m4a, opus]
+    dest: music
+
+  - name: Linux ISOs
+    match:
+      name_regex: "\\b(ubuntu|debian|fedora|arch)\\b"  # regex against torrent name
+      min_size_gb: 1
+    dest: inbox
+
+  - name: Large downloads to offsite
+    match:
+      min_size_gb: 20
+    dest: offsite_bulk
+
+  - name: Tagged for backup
+    match:
+      tags: [backup]                  # torrent must have ALL listed tags
+    action: copy                      # per-rule action override
+    dest: offsite_bulk
